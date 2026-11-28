@@ -81,7 +81,7 @@ async function loadCatalog(context) {
   }
 }
 
-async function fetchCatalog() {
+export async function fetchCatalog() {
   const { body } = await window.Capacitor.Plugins.MappSystem.fetchMiniAppCatalog({ url: CATALOG_URL });
   const { apps } = JSON.parse(body);
   return apps.map((app) => ({ ...app, archiveUrl: new URL(app.archive, CATALOG_URL).href }));

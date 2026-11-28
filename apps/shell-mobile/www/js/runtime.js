@@ -16,6 +16,7 @@ import { ServiceHost } from "./bridge/services.js";
 import { MessageBus, CONSOLE_ID, SHELL_ID } from "./bridge/bus.js";
 import { formatArgs } from "./core/formatArgs.js";
 import { installPreinstalled } from "./installer/preinstalled.js";
+import { updateInstalledMiniApps } from "./installer/updates.js";
 import { DialogClient } from "./dialogs/client.js";
 import { startThemeCss } from "./bridge/themeCss.js";
 
@@ -123,6 +124,7 @@ class MappShellRuntime {
 
   async start() {
     await installPreinstalled();
+    await this.applyMiniAppUpdates();
     this.dialogs = new DialogClient({ bus: this.bus, host: this.dialogService });
     let startId = this.startAppId();
     while (!startId) {
@@ -131,6 +133,19 @@ class MappShellRuntime {
     }
     this.loadMiniApp(miniAppUrl(startId), startId);
     this.checkShellUpdateOnStart();
+  }
+
+  // Подтягиваем установленные мини-приложения до версий из каталога текущей
+  // оболочки. Без этого после обновления APK продолжали работать копии, распакованные
+  // при первой установке: лаунчер, рынок, браузер, образец и редактор тем не получали
+  // исправлений, пока их не обновить вручную через рынок.
+  async applyMiniAppUpdates() {
+    try {
+      const updated = await updateInstalledMiniApps();
+      for (const app of updated) console.info(`обновлено: ${app.id} ${app.from} → ${app.to}`);
+    } catch (e) {
+      console.warn("Обновление мини-приложений пропущено:", e.message);
+    }
   }
 
   startAppId() {

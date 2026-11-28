@@ -1,11 +1,11 @@
 {
   "shell": {
     "version": "0.1.0-beta.2",
-    "betaVersion": "0.2.0-beta.14",
+    "betaVersion": "0.2.0-beta.15",
     "stableUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.1.0-beta.2/mapphub-shell-v0.1.0-beta.2.apk",
-    "betaUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.2.0-beta.14/mapphub-shell-v0.2.0-beta.14.apk",
-    "changelog": "Beta 0.2.0-beta.14: theme changes now reach the shell and mini-apps. The theme.css generator always returned an empty :root on Android because Rhino passes Java strings as wrapper objects and the generator checked typeof === \"string\"; it now converts the value explicitly, and a regression test covers the wrapper case. Mini-apps (launcher, market, console, dialogs, browser, sample game) load theme.css and read --mapp-* tokens through --app-* aliases. The theme editor is styled through the same tokens, so edits repaint the editor at once. Verified in headless Chromium with the shell's wiring (tests/e2e-theme, 8/8). Not yet verified on a physical device."
+    "betaUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.2.0-beta.15/mapphub-shell-v0.2.0-beta.15.apk",
+    "changelog": "Beta 0.2.0-beta.15: mini-apps installed from the catalog now update themselves on shell start. Before this, only the bundled apps (console, dialogs) were refreshed when the APK was replaced; the launcher, market, browser, sample game and theme editor stayed on the copy unpacked at their first install, so the beta.14 theme fix never reached them. That is why the theme changed in the editor, dialogs and console but not in the launcher and the sample app. Existing permissions are kept and no new ones are granted silently."
   },
-  "version": "0.2.0-beta.14",
-  "versionCode": 20034
+  "version": "0.2.0-beta.15",
+  "versionCode": 20035
 }
