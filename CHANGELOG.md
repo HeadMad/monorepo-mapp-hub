@@ -6,6 +6,12 @@ This file is generated automatically from Conventional Commits: `node scripts/ch
 
 ### Fixed
 
+- **installer:** update catalog mini-apps on shell start (0.2.0-beta.15) (97ed7b7)
+
+## v0.2.0-beta.14 — 2026-11-28
+
+### Fixed
+
 - **theme:** make theme.css generator read Rhino string wrappers (0.2.0-beta.14) (c009fd0)
 
 ## v0.2.0-beta.13 — 2026-11-28
