@@ -6,6 +6,12 @@ This file is generated automatically from Conventional Commits: `node scripts/ch
 
 ### Added
 
+- **console:** report mini-app auto-update progress in the console dock (0.2.0-beta.17) (222ab3a)
+
+## v0.2.0-beta.16 — 2026-11-29
+
+### Added
+
 - **shell:** console dock at the bottom with host.setDock API (0.2.0-beta.16) (3a2660f)
 
 ## v0.2.0-beta.15 — 2026-11-28
