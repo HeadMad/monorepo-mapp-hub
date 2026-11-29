@@ -172,6 +172,18 @@ class MappShellRuntime {
     this.publishInstall("install.finish", { text: String(text == null ? "" : text) });
   }
 
+  // Прогресс установки живёт в доке консоли: своих элементов для мини-приложений
+  // в основном WebView нет. Один и тот же репортёр получают и установка из UI,
+  // и тихое автообновление мини-приложений на старте.
+  get installUi() {
+    return {
+      start: (title) => this.installStart(title),
+      log: (text) => this.installLog(text),
+      progress: (name, percent) => this.installProgress(name, percent),
+      finish: (text) => this.installFinish(text),
+    };
+  }
+
   async startConsole() {
     try {
       await this.consoleServices.targetFrame(CONSOLE_ID);
@@ -204,7 +216,7 @@ class MappShellRuntime {
   // исправлений, пока их не обновить вручную через рынок.
   async applyMiniAppUpdates() {
     try {
-      const updated = await updateInstalledMiniApps();
+      const updated = await updateInstalledMiniApps({ install: this.installUi });
       for (const app of updated) console.info(`обновлено: ${app.id} ${app.from} → ${app.to}`);
     } catch (e) {
       console.warn("Обновление мини-приложений пропущено:", e.message);
@@ -359,12 +371,7 @@ class MappShellRuntime {
       toast: (opts) => this.dialogs.toast(opts),
       // Док приложения, из iframe которого пришёл вызов: collapsed (полоска) / expanded (половина окна).
       dock: (params) => this.applyDock(params, iframe),
-      installUi: {
-        start: (title) => this.installStart(title),
-        log: (text) => this.installLog(text),
-        progress: (name, percent) => this.installProgress(name, percent),
-        finish: (text) => this.installFinish(text),
-      },
+      installUi: this.installUi,
       install: (params) => this.runInstall(params),
       services: this.services,
     };
