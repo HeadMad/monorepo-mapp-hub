@@ -78,27 +78,37 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    #rail-grip { position: relative; color: var(--app-text-muted); font-size: 10px; }
 
     #head {
       flex: none;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 4px 8px;
+      gap: 4px;
+      padding: 6px 8px;
       background: var(--app-card-bg);
       border-bottom: 1px solid var(--app-border);
     }
-    #count { flex: 1 1 auto; color: var(--app-text-muted); }
-    button {
+    #count { flex: 1 1 auto; color: var(--app-text-muted); font-size: 11px; }
+    
+    .icon-btn {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
       font: inherit;
       color: var(--app-text);
-      background: var(--app-border);
+      background: transparent;
       border: none;
       border-radius: 4px;
-      padding: 4px 10px;
       cursor: pointer;
+      transition: background 0.15s;
+      padding: 0;
     }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .icon-btn:active { background: rgba(255, 255, 255, 0.12); }
+    
     #list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 0; }
 
     /* Свёрнутый док: в iframe видна только полоска. */
@@ -119,17 +129,16 @@
   </style>
 </head>
 <body data-dock="collapsed">
-  <div id="rail" role="button" tabindex="0" aria-label="Консоль: свернуть или развернуть">
+  <div id="rail" role="button" tabindex="0" aria-label="Консоль: развернуть">
     <div id="rail-fill"></div>
     <span id="rail-title">Консоль</span>
     <span id="rail-status"></span>
-    <span id="rail-grip">▲</span>
   </div>
   <div id="head">
     <span id="count">Консоль · 0</span>
-    <button id="copy" type="button">Копировать</button>
-    <button id="clear" type="button">Очистить</button>
-    <button id="hide" type="button" aria-label="Свернуть">Свернуть</button>
+    <button id="copy" class="icon-btn" type="button" title="Копировать" aria-label="Копировать">📋</button>
+    <button id="clear" class="icon-btn" type="button" title="Очистить" aria-label="Очистить">🗑️</button>
+    <button id="close" class="icon-btn" type="button" title="Закрыть" aria-label="Закрыть приложение">✕</button>
   </div>
   <div id="list"></div>
   <script>
@@ -140,11 +149,10 @@
       const countEl = document.getElementById("count");
       const copyBtn = document.getElementById("copy");
       const clearBtn = document.getElementById("clear");
-      const hideBtn = document.getElementById("hide");
+      const closeBtn = document.getElementById("close");
       const railEl = document.getElementById("rail");
       const railFill = document.getElementById("rail-fill");
       const railStatus = document.getElementById("rail-status");
-      const railGrip = document.getElementById("rail-grip");
       const entries = [];
       const selected = new Set();
       let seq = 0;
@@ -218,18 +226,6 @@
       function toggleDock() {
         return setDock(dockState === "expanded" ? "collapsed" : "expanded");
       }
-
-      railEl.onclick = toggleDock;
-      railEl.onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          toggleDock();
-        }
-      };
-      hideBtn.onclick = (e) => {
-        e.stopPropagation();
-        setDock("collapsed");
-      };
 
       function renderInstall() {
         railFill.style.width = `${install.percent}%`;
