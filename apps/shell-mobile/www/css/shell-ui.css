@@ -4,7 +4,11 @@
 #svc-host iframe { display: block; width: 100%; height: 100%; border: none; }
 #console-host { flex: none; position: relative; z-index: 7500; }
 #console-host.svc-hidden { display: none; }
-#console-host iframe { display: block; width: 100%; height: 100%; border: none; }
+/* Высоту iframe дока управляют только правила .svc-dock / .svc-dock-expanded ниже.
+   В базовом правиле НЕ должно быть height: в специфичности #console-host iframe
+   (id + элементы) сильнее .svc-dock-expanded > iframe, и тогда полоска никогда
+   не раскрывалась в панель: iframe оставался на высоте хоста (--dock-rail). */
+#console-host iframe { display: block; width: 100%; border: none; }
 
 /* Док: полоска снизу. Высота хоста задаётся инлайном и ВСЕГДА равна высоте полоски
    (--dock-rail), поэтому основной iframe не меняет высоту при разворачивании.

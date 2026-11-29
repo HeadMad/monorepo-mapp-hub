@@ -1,11 +1,11 @@
 {
   "shell": {
     "version": "0.1.0-beta.2",
-    "betaVersion": "0.2.0-beta.17",
+    "betaVersion": "0.2.0-beta.18",
     "stableUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.1.0-beta.2/mapphub-shell-v0.1.0-beta.2.apk",
-    "betaUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.2.0-beta.17/mapphub-shell-v0.2.0-beta.17.apk",
-    "changelog": "Beta 0.2.0-beta.17: the quiet catalog update that runs at shell start now reports to the console dock. When installed mini-apps (launcher, market, browser, sample, theme editor) are newer in the catalog than on the device, the console strip shows the title, one log line per app with the old and new version, an overall percentage across the pending apps and a final summary; a failed archive is logged and does not stop the rest. When nothing needs updating the dock stays quiet instead of flashing an empty progress bar. The reporter is injected into installer/updates.js, so the module no longer imports the bus directly."
+    "betaUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.2.0-beta.18/mapphub-shell-v0.2.0-beta.18.apk",
+    "changelog": "Beta 0.2.0-beta.18: the console strip could no longer expand. The base #console-host iframe rule carried height: 100% with a higher CSS specificity than .svc-dock-expanded > iframe, so the dock height stayed at the 40px rail even when setDock switched the host to the expanded state. The base rule no longer sets the height; the dock rules (.svc-dock rail, .svc-dock-expanded panel) are the only source of iframe height. The console mini-app's host.setDock handler now reads the direct MappHub.call result instead of a { ok, result } envelope, so errors surface in the strip and success applies the new state immediately. Regression tests in tests/miniapps/console-dock.test.mjs and tests/dock/dock.test.mjs."
   },
-  "version": "0.2.0-beta.17",
-  "versionCode": 20037
+  "version": "0.2.0-beta.18",
+  "versionCode": 20038
 }

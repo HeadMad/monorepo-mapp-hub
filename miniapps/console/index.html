@@ -203,10 +203,16 @@
         if (dockState === "expanded") listEl.scrollTop = listEl.scrollHeight;
       }
 
+      // MappHub.call резолвится прямо результатом host.setDock ({ state, rail, panel, reserved })
+      // и отклоняется при ошибке. Ошибку показываем в полоске, успех применяем сразу.
       async function setDock(state) {
-        const res = await MappHub.call("host.setDock", { state });
-        if (res.ok) applyDock(res.result.state);
-        else railStatus.textContent = res.message || "Док недоступен";
+        try {
+          const dock = await MappHub.call("host.setDock", { state });
+          railStatus.textContent = "";
+          applyDock(dock.state);
+        } catch (err) {
+          railStatus.textContent = (err && err.message) || "Док недоступен";
+        }
       }
 
       function toggleDock() {

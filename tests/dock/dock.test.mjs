@@ -95,6 +95,20 @@ test("консоль умеет разворачиваться через host.s
   assert.match(consoleHtml, /--rail-height: 40px/);
 });
 
+// Базовое правило #console-host iframe не задаёт height: id-селектор сильнее
+// .svc-dock-expanded > iframe, и тогда полоска (height: 100% хоста = --dock-rail)
+// никогда не раскрывалась. Высотой iframe дока управляют только правила дока.
+test("высотой iframe дока управляют только правила .svc-dock", () => {
+  const shellCss = read("apps/shell-mobile/www/css/shell-ui.css");
+  const consoleRule = shellCss
+    .split("\n")
+    .filter((l) => /^#console-host\s+iframe/.test(l))
+    .join("");
+  assert.doesNotMatch(consoleRule, /height/);
+  // Раскрытая панель задаётся правилом .svc-dock-expanded > iframe.
+  assert.match(shellCss, /\.svc-dock-expanded > iframe\s*\{\s*height:\s*var\(--dock-panel/);
+});
+
 test("строка установки убрана из мини-приложения диалогов", () => {
   const dialogsHtml = read("miniapps/dialogs/index.html");
   const dialogsApp = read("miniapps/dialogs/app.js");
