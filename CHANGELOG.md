@@ -4,6 +4,12 @@ This file is generated automatically from Conventional Commits: `node scripts/ch
 
 ## Unreleased
 
+### Added
+
+- **shell:** console dock at the bottom with host.setDock API (0.2.0-beta.16) (3a2660f)
+
+## v0.2.0-beta.15 — 2026-11-28
+
 ### Fixed
 
 - **installer:** update catalog mini-apps on shell start (0.2.0-beta.15) (97ed7b7)
