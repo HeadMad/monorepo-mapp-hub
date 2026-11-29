@@ -25,14 +25,86 @@
       --app-log-info: var(--mapp-color-info, #60a5fa);
       --app-log-debug: var(--mapp-color-debug, #a78bfa);
       --app-log-warn: var(--mapp-color-warning, #fbbf24);
+      /* Высота свёрнутой полоски дока. Должна совпадать с --dock-rail оболочки (40px):
+         оболочка держит iframe консоли высотой ровно в эту полоску. */
+      --rail-height: 40px;
     }
 
     html, body { height: 100%; margin: 0; }
-    body { background: var(--app-bg); color: var(--app-text); font: 12px ui-monospace, Menlo, Consolas, monospace; display: flex; flex-direction: column; }
-    #head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--app-card-bg); border-bottom: 1px solid var(--app-border); }
+    body {
+      background: var(--app-bg);
+      color: var(--app-text);
+      font: 12px ui-monospace, Menlo, Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Полоска дока: видна всегда — и свёрнутой, и развёрнутой.
+       Тап по ней разворачивает/сворачивает панель через host.setDock. */
+    #rail {
+      flex: none;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: var(--rail-height);
+      padding: 0 10px;
+      box-sizing: border-box;
+      background: var(--app-card-bg);
+      border-top: 1px solid var(--app-border);
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+    #rail:focus-visible { outline: 2px solid var(--app-primary); outline-offset: -2px; }
+    /* Заливка прогресса установки: тонким слоем под содержимым полоски. */
+    #rail-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 0;
+      background: var(--app-primary);
+      opacity: 0.28;
+      transition: width 0.2s;
+      pointer-events: none;
+    }
+    #rail-title { position: relative; font-weight: 700; white-space: nowrap; }
+    #rail-status {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      color: var(--app-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #rail-grip { position: relative; color: var(--app-text-muted); font-size: 10px; }
+
+    #head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px;
+      background: var(--app-card-bg);
+      border-bottom: 1px solid var(--app-border);
+    }
     #count { flex: 1 1 auto; color: var(--app-text-muted); }
-    button { font: inherit; color: var(--app-text); background: var(--app-border); border: none; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
-    #list { flex: 1 1 auto; overflow-y: auto; padding: 4px 0; }
+    button {
+      font: inherit;
+      color: var(--app-text);
+      background: var(--app-border);
+      border: none;
+      border-radius: 4px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    #list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 0; }
+
+    /* Свёрнутый док: в iframe видна только полоска. */
+    body[data-dock="collapsed"] #head,
+    body[data-dock="collapsed"] #list { display: none; }
+
     .row { display: flex; gap: 8px; padding: 2px 8px; border-left: 3px solid transparent; }
     .row.selected { background: rgba(59, 130, 246, 0.25); }
     .time { color: var(--app-text-muted); white-space: nowrap; }
@@ -46,155 +118,227 @@
     .lvl-error .text { color: var(--app-danger); }
   </style>
 </head>
-<body>
+<body data-dock="collapsed">
+  <div id="rail" role="button" tabindex="0" aria-label="Консоль: свернуть или развернуть">
+    <div id="rail-fill"></div>
+    <span id="rail-title">Консоль</span>
+    <span id="rail-status"></span>
+    <span id="rail-grip">▲</span>
+  </div>
   <div id="head">
     <span id="count">Консоль · 0</span>
     <button id="copy" type="button">Копировать</button>
     <button id="clear" type="button">Очистить</button>
-    <button id="hide" type="button" aria-label="Свернуть">✕</button>
+    <button id="hide" type="button" aria-label="Свернуть">Свернуть</button>
   </div>
   <div id="list"></div>
   <script>
-    const MAX_ROWS = 1000;
-    const LABEL = { log: "LOG", info: "INFO", warn: "WARN", error: "ERROR", debug: "DEBUG" };
-    const listEl = document.getElementById("list");
-    const countEl = document.getElementById("count");
-    const copyBtn = document.getElementById("copy");
-    const clearBtn = document.getElementById("clear");
-    const entries = [];
-    const selected = new Set();
-    let seq = 0;
+    (function () {
+      const MAX_ROWS = 1000;
+      const LABEL = { log: "LOG", info: "INFO", warn: "WARN", error: "ERROR", debug: "DEBUG" };
+      const listEl = document.getElementById("list");
+      const countEl = document.getElementById("count");
+      const copyBtn = document.getElementById("copy");
+      const clearBtn = document.getElementById("clear");
+      const hideBtn = document.getElementById("hide");
+      const railEl = document.getElementById("rail");
+      const railFill = document.getElementById("rail-fill");
+      const railStatus = document.getElementById("rail-status");
+      const railGrip = document.getElementById("rail-grip");
+      const entries = [];
+      const selected = new Set();
+      let seq = 0;
+      let dockState = "collapsed";
+      const install = { active: false, title: "", name: "", percent: 0, text: "" };
 
-    function pad(n) {
-      return String(n).padStart(2, "0");
-    }
+      function formatTime(ts) {
+        const d = new Date(ts);
+        const p = (n, w = 2) => String(n).padStart(w, "0");
+        return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
+      }
 
-    function formatTime(ts) {
-      const d = new Date(ts);
-      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    }
+      function createRow(entry) {
+        const row = document.createElement("div");
+        row.className = `row lvl-${entry.level}`;
+        row.dataset.id = String(entry.id);
 
-    function sourceColor(source) {
-      if (source === "shell") return "#14b8a6";
-      let hash = 0;
-      for (const ch of source) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-      return `hsl(${hash % 360} 60% 60%)`;
-    }
+        const time = document.createElement("span");
+        time.className = "time";
+        time.textContent = formatTime(entry.ts);
 
-    function createRow(entry) {
-      const row = document.createElement("div");
-      row.className = `row lvl-${entry.level}`;
-      if (selected.has(entry.id)) row.classList.add("selected");
+        const src = document.createElement("span");
+        src.className = "src";
+        src.textContent = entry.app;
 
-      const time = document.createElement("span");
-      time.className = "time";
-      time.textContent = formatTime(entry.ts);
+        const text = document.createElement("span");
+        text.className = "text";
+        text.textContent = entry.text;
 
-      const src = document.createElement("span");
-      src.className = "src";
-      src.style.color = sourceColor(entry.app);
-      src.textContent = entry.app;
+        row.append(time, src, text);
+        row.onclick = () => {
+          if (selected.has(entry.id)) selected.delete(entry.id);
+          else selected.add(entry.id);
+          row.classList.toggle("selected", selected.has(entry.id));
+          updateCopyLabel();
+        };
+        return row;
+      }
 
-      const text = document.createElement("span");
-      text.className = "text";
-      text.textContent = entry.text;
+      function updateCount() {
+        countEl.textContent = `Консоль · ${entries.length}`;
+        if (!install.active) railStatus.textContent = entries.length ? `${entries.length} записей` : "";
+      }
 
-      row.append(time, src, text);
-      row.addEventListener("click", () => toggleSelect(entry.id, row));
-      return row;
-    }
+      function updateCopyLabel() {
+        copyBtn.textContent = selected.size ? `Копировать (${selected.size})` : "Копировать";
+      }
 
-    function updateCount() {
-      countEl.textContent = `Консоль · ${entries.length}`;
-    }
+      // Состояние дока. Оболочка держит место под полоску всегда, поэтому переключение
+      // data-dock меняет только то, что видно внутри iframe.
+      function applyDock(state) {
+        dockState = state === "expanded" ? "expanded" : "collapsed";
+        document.body.dataset.dock = dockState;
+        railGrip.textContent = dockState === "expanded" ? "▼" : "▲";
+        railEl.setAttribute("aria-expanded", String(dockState === "expanded"));
+        if (dockState === "expanded") listEl.scrollTop = listEl.scrollHeight;
+      }
 
-    function updateCopyLabel() {
-      if (copyBtn.dataset.flash) return;
-      copyBtn.textContent = selected.size ? `Копировать (${selected.size})` : "Копировать";
-    }
+      async function setDock(state) {
+        const res = await MappHub.call("host.setDock", { state });
+        if (res.ok) applyDock(res.result.state);
+        else railStatus.textContent = res.message || "Док недоступен";
+      }
 
-    function toggleSelect(id, row) {
-      if (selected.has(id)) selected.delete(id);
-      else selected.add(id);
-      row.classList.toggle("selected", selected.has(id));
-      updateCopyLabel();
-    }
+      function toggleDock() {
+        return setDock(dockState === "expanded" ? "collapsed" : "expanded");
+      }
 
-    function onMessage(msg) {
-      const level = msg.type.slice("console.".length);
-      const entry = {
-        id: ++seq,
-        ts: msg.data && msg.data.ts ? msg.data.ts : Date.now(),
-        app: msg.app,
-        level: LABEL[level] ? level : "log",
-        text: String(msg.data && msg.data.text != null ? msg.data.text : ""),
+      railEl.onclick = toggleDock;
+      railEl.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleDock();
+        }
       };
-      entries.push(entry);
-      if (entries.length > MAX_ROWS) {
-        const dropped = entries.shift();
-        selected.delete(dropped.id);
-        if (listEl.firstElementChild) listEl.firstElementChild.remove();
+      hideBtn.onclick = (e) => {
+        e.stopPropagation();
+        setDock("collapsed");
+      };
+
+      function renderInstall() {
+        railFill.style.width = `${install.percent}%`;
+        if (!install.active) return;
+        const name = install.name ? `${install.name}: ${install.percent}%` : `${install.percent}%`;
+        railStatus.textContent = install.text ? install.text : `${install.title || "Установка"} · ${name}`;
       }
-      const stick = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 24;
-      listEl.append(createRow(entry));
-      if (stick) listEl.scrollTop = listEl.scrollHeight;
-      updateCount();
-      updateCopyLabel();
-    }
 
-    function selectedOrAll() {
-      const pool = selected.size ? entries.filter((e) => selected.has(e.id)) : entries;
-      return pool.map((e) => `${formatTime(e.ts)} [${e.app}] ${LABEL[e.level]}: ${e.text}`).join("\n");
-    }
-
-    async function copyText(text) {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.append(ta);
-        ta.select();
-        const ok = document.execCommand("copy");
-        ta.remove();
-        return ok;
+      // Прогресс установки теперь живёт здесь, а не в основном WebView оболочки.
+      function onInstall(msg) {
+        const d = msg.data || {};
+        if (msg.type === "install.start") {
+          install.active = true;
+          install.title = String(d.title || "Установка");
+          install.name = "";
+          install.percent = 0;
+          install.text = "";
+        } else if (msg.type === "install.progress") {
+          install.active = true;
+          install.name = String(d.name || "");
+          install.percent = Math.min(100, Math.max(0, Math.round(Number(d.percent) || 0)));
+          install.text = "";
+        } else if (msg.type === "install.log") {
+          pushEntry("shell", "info", String(d.text || ""));
+        } else if (msg.type === "install.finish") {
+          install.percent = 100;
+          install.text = String(d.text || "Готово");
+        } else {
+          return;
+        }
+        renderInstall();
       }
-    }
 
-    function flash(label) {
-      copyBtn.dataset.flash = "1";
-      copyBtn.textContent = label;
-      setTimeout(() => {
-        delete copyBtn.dataset.flash;
+      function pushEntry(app, level, text, ts) {
+        const entry = {
+          id: ++seq,
+          ts: ts || Date.now(),
+          app,
+          level: LABEL[level] ? level : "log",
+          text,
+        };
+        entries.push(entry);
+        if (entries.length > MAX_ROWS) {
+          const dropped = entries.shift();
+          selected.delete(dropped.id);
+          if (listEl.firstElementChild) listEl.firstElementChild.remove();
+        }
+        const stick = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 24;
+        listEl.append(createRow(entry));
+        if (stick) listEl.scrollTop = listEl.scrollHeight;
+        updateCount();
         updateCopyLabel();
-      }, 1500);
-    }
+      }
 
-    copyBtn.onclick = async () => {
-      const text = selectedOrAll();
-      if (!text) return flash("Пусто");
-      flash((await copyText(text)) ? "Скопировано" : "Ошибка");
-    };
+      function onMessage(msg) {
+        const level = msg.type.slice("console.".length);
+        pushEntry(msg.app, level, String(msg.data && msg.data.text != null ? msg.data.text : ""), msg.data && msg.data.ts);
+      }
 
-    clearBtn.onclick = () => {
-      entries.length = 0;
-      selected.clear();
-      listEl.replaceChildren();
-      updateCount();
-      updateCopyLabel();
-    };
+      function selectedOrAll() {
+        const pool = selected.size ? entries.filter((e) => selected.has(e.id)) : entries;
+        return pool.map((e) => `${formatTime(e.ts)} [${e.app}] ${LABEL[e.level]}: ${e.text}`).join("\n");
+      }
 
-    document.getElementById("hide").onclick = () => {
-      MappHub.bus.publish("shell.console.toggle").catch(() => {});
-    };
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.append(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          return ok;
+        }
+      }
 
-    MappHub.bus.subscribe({ type: "console.*" }, onMessage, { replay: true }).catch((err) => {
-      countEl.textContent = `Ошибка подписки: ${err.message}`;
-    });
+      function flash(label) {
+        copyBtn.dataset.flash = "1";
+        copyBtn.textContent = label;
+        setTimeout(() => {
+          delete copyBtn.dataset.flash;
+          updateCopyLabel();
+        }, 1500);
+      }
+
+      copyBtn.onclick = async () => {
+        const text = selectedOrAll();
+        if (!text) return flash("Пусто");
+        flash((await copyText(text)) ? "Скопировано" : "Ошибка");
+      };
+
+      clearBtn.onclick = () => {
+        entries.length = 0;
+        selected.clear();
+        listEl.replaceChildren();
+        updateCount();
+        updateCopyLabel();
+      };
+
+      applyDock("collapsed");
+
+      MappHub.bus
+        .subscribe({ type: "console.*" }, onMessage, { replay: true })
+        .then(() => MappHub.bus.subscribe({ type: "install.*", app: "shell" }, onInstall, { replay: true }))
+        .then(() => MappHub.bus.subscribe({ type: "dock.state", app: "shell" }, (msg) => applyDock(msg.data && msg.data.state)))
+        .catch((err) => {
+          railStatus.textContent = `Ошибка подписки: ${err.message}`;
+        });
+    })();
   </script>
 </body>
 </html>

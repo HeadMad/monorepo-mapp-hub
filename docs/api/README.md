@@ -23,6 +23,7 @@ const res = await MappHub.<category>("<action>", { ...params });
 | `miniapp.list` | Установленные мини-приложения из реестра | не нужно | [miniapp.list](miniapp.list.md) |
 | `miniapp.invoke` | Вызов экспонированного метода другого мини-приложения | не нужно | [miniapp.invoke](miniapp.invoke.md) |
 | `host.setLayout` | Скрыть, поверх экрана или прижать служебный iframe | `shell.host` | [host.setLayout](host.setLayout.md) |
+| `host.setDock` | Док у нижней кромки: свёрнутая полоска или панель на половину окна | `shell.host` | [host.setDock](host.setDock.md) |
 
 ## Общий канал событий
 

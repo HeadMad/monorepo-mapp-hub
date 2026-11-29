@@ -66,6 +66,8 @@ if (saved.ok && saved.result.value !== null) {
 | `version` | да | Версия в формате semver, например `1.2.0` или `0.1.0-beta.2` |
 | `permissions` | нет | Список разрешений, которые нужны приложению. Правила: [permissions.md](permissions.md) |
 | `archiveUrl` | нет | Адрес архива новой версии |
+| `preinstalled` | нет | Вкомпилировать приложение в сборку оболочки: архив попадёт в APK и поставится на устройство при первом запуске. См. [shell-config.md](shell-config.md) |
+| `service` | нет | Служебный слой: приложение нельзя открыть напрямую через `shell.navigate`, оболочка запускает его сама (консоль, диалоги) |
 
 Структура манифеста и обновления описаны в [updates-and-manifests.md](updates-and-manifests.md).
 
@@ -89,6 +91,13 @@ if (res.ok && res.result.hasUpdate) {
 - Мини-приложение работает в `iframe` с `sandbox="allow-scripts allow-same-origin allow-forms"`.
 - Прямого доступа к DOM оболочки нет. Все системные окна и уведомления идут через `notifications.alert` и модальное окно оболочки.
 - Пути в `shell.navigate` задаются от корня `www`, например `miniapps/launcher/index.html`. См. [shell.navigate](api/shell.navigate.md).
+
+## 6.1 Док у нижней кромки
+
+Если приложению нужна своя панель снизу, не рисуйте её поверх экрана сами: используйте `host.setDock`.
+Свёрнутое состояние (`collapsed`) — полоска, которая поджимает основной iframe, развёрнутое (`expanded`) —
+панель на половину окна. Место под полоску зарезервировано всегда, поэтому вёрстка не прыгает.
+Полная спецификация: [api/host.setDock.md](api/host.setDock.md). Нужно разрешение `shell.host`.
 
 ## 7. Что дальше
 

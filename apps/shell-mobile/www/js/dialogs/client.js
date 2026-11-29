@@ -15,8 +15,6 @@ export class DialogClient {
     this.host = host;
     this.pending = new Map();
     this.toastTimer = null;
-    this.installActive = false;
-    this.installExpanded = false;
     this.ready = new Promise((resolve, reject) => {
       this.markReady = resolve;
       this.markFailed = reject;
@@ -24,29 +22,7 @@ export class DialogClient {
     this.ready.catch(() => {});
     const target = { appId: SHELL_ID, iframe: null, local: (msg) => this.onMessage(msg) };
     this.bus.subscribe(target, { type: "dialog.*", app: DIALOGS_ID });
-    this.bus.subscribe(target, { type: "install.*", app: DIALOGS_ID });
     host.targetFrame(DIALOGS_ID).catch((err) => this.markFailed(err));
-  }
-
-  // Установка: оболочка только публикует события, UI (строка прогресса и лог) живёт в com.mapphub.dialogs.
-  installStart(title) {
-    this.installActive = true;
-    this.installExpanded = false;
-    this.send("install.start", { title: String(title ?? "Установка") });
-    this.ready.then(() => this.syncVisibility()).catch(() => {});
-  }
-
-  installLog(text) {
-    this.send("install.log", { text: String(text ?? "") });
-  }
-
-  installProgress(name, percent) {
-    const value = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
-    this.send("install.progress", { name: String(name ?? ""), percent: value });
-  }
-
-  installFinish(text) {
-    this.send("install.finish", { text: String(text ?? "") });
   }
 
   open(opts = {}) {
@@ -99,14 +75,6 @@ export class DialogClient {
       const entry = this.pending.get(data.id);
       if (entry && entry.onChange) entry.onChange(data.result, entry.handle);
     } else if (msg.type === "dialog.result") this.settle(data.id, data.result);
-    else if (msg.type === "install.expanded") {
-      this.installExpanded = !!data.value;
-      this.syncVisibility();
-    } else if (msg.type === "install.dismissed") {
-      this.installActive = false;
-      this.installExpanded = false;
-      this.syncVisibility();
-    }
   }
 
   settle(id, result) {
@@ -117,10 +85,11 @@ export class DialogClient {
     this.syncVisibility();
   }
 
-  // Приоритет слоя: модальное окно или развёрнутый лог > тост > строка установки > скрыто.
+  // Приоритет слоя: модальное окно > тост > скрыто.
+  // Строки установки здесь больше нет — прогресс установки живёт в доке консоли.
   syncVisibility() {
-    if (this.pending.size || this.installExpanded) this.host.setLayout("overlay");
+    if (this.pending.size) this.host.setLayout("overlay");
     else if (this.toastTimer) this.host.setLayout("toast");
-    else this.host.setLayout(this.installActive ? "bar" : "hidden");
+    else this.host.setLayout("hidden");
   }
 }

@@ -1,5 +1,6 @@
 import { getInstalled } from "../core/store.js";
 import { mountMiniApp, unmountMiniApp, originFor } from "./MappHostBridge.js";
+import { resolveDock } from "./dockGeometry.js";
 
 const INVOKE_TIMEOUT_MS = 30000;
 const LOAD_TIMEOUT_MS = 20000;
@@ -16,6 +17,7 @@ export class ServiceHost {
     this.ready = new Map();
     this.pending = new Map();
     this.seq = 0;
+    this.dock = resolveDock({ state: "hidden" }, 0);
   }
 
   frameOf(win) {
@@ -25,6 +27,16 @@ export class ServiceHost {
       if (iframe.contentWindow === win) return { appId, iframe };
     }
     return null;
+  }
+
+  // Принадлежит ли iframe этому хосту: нужно, чтобы host.setDock менял док того приложения,
+  // которое его вызвало, а не всегда «главный» сервисный слой.
+  owns(iframe) {
+    if (!iframe) return false;
+    for (const frame of this.frames.values()) {
+      if (frame === iframe) return true;
+    }
+    return false;
   }
 
   async invoke({ to, from, method, params }) {
@@ -61,6 +73,33 @@ export class ServiceHost {
     if (!LAYOUT_MODES.has(mode)) throw new Error(`Неизвестный режим: ${mode}`);
     this.host.className = `svc-${mode}`;
     this.host.style.height = mode === "dock" ? `${Math.min(MAX_DOCK_HEIGHT, Math.max(0, Math.round(height)))}px` : "";
+  }
+
+  viewportHeight() {
+    return window.innerHeight || document.documentElement.clientHeight || 0;
+  }
+
+  // Док мини-приложения у нижней кромки окна.
+  // collapsed — полоска, которая поджимает основной iframe (не перекрывает его);
+  // expanded  — панель на половину окна, которая накрывает основной iframe.
+  // Место в потоке одинаково в обоих состояниях, поэтому вёрстка приложения не прыгает.
+  setDock(params = {}) {
+    const geometry = resolveDock(params, this.viewportHeight());
+    this.dock = geometry;
+    const style = this.host.style;
+    if (geometry.state === "hidden") {
+      this.host.className = "svc-hidden";
+      style.removeProperty("--dock-rail");
+      style.removeProperty("--dock-panel");
+      style.height = "";
+      return geometry;
+    }
+    this.host.className = geometry.state === "expanded" ? "svc-dock svc-dock-expanded" : "svc-dock";
+    style.setProperty("--dock-rail", `${geometry.rail}px`);
+    style.setProperty("--dock-panel", `${geometry.panel}px`);
+    // Резервируем место под полоску: высота хоста = rail и в свёрнутом, и в развёрнутом виде.
+    style.height = `${geometry.reserved}px`;
+    return geometry;
   }
 
   async targetFrame(appId) {

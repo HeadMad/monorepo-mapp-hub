@@ -55,14 +55,9 @@
       box-shadow: 0 6px 18px rgba(0,0,0,0.4); font-size: 0.95rem; text-align: center; pointer-events: none; box-sizing: border-box;
     }
     body.has-bar #shell-toast { bottom: 40px; }
-    #install-bar { position: fixed; left: 0; right: 0; bottom: 0; height: 28px; background: var(--app-card-bg); border-top: 1px solid var(--app-border); cursor: pointer; overflow: hidden; box-sizing: border-box; }
-    #install-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--app-primary); opacity: 0.35; transition: width 0.2s; }
-    #install-bar-text { position: relative; display: block; padding: 0 12px; line-height: 28px; font-size: 0.8rem; color: var(--app-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #install-console { position: fixed; left: 0; right: 0; bottom: 28px; height: 50vh; display: flex; flex-direction: column; background: var(--app-card-bg); border-top: 1px solid var(--app-border); box-shadow: 0 -6px 16px rgba(0,0,0,0.4); box-sizing: border-box; }
     .console-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--app-border); font-weight: 600; }
     .console-head button { padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; background: var(--app-primary); color: var(--app-primary-text); margin-left: 6px; }
     .console-head button.btn-ghost { background: transparent; color: var(--app-text); border: 1px solid var(--app-border); }
-    #install-log { flex: 1 1 auto; margin: 0; padding: 10px 12px; overflow-y: auto; font: 12px/1.45 monospace; white-space: pre-wrap; color: var(--app-text); }
   </style>
 </head>
 <body>
@@ -76,20 +71,6 @@
     </div>
   </div>
   <div id="shell-toast" hidden></div>
-  <div id="install-bar" hidden>
-    <div id="install-bar-fill"></div>
-    <span id="install-bar-text"></span>
-  </div>
-  <div id="install-console" hidden>
-    <div class="console-head">
-      <span id="install-console-title">Установка</span>
-      <span>
-        <button id="install-console-collapse" class="btn-ghost">Свернуть</button>
-        <button id="install-console-close" hidden>Закрыть</button>
-      </span>
-    </div>
-    <pre id="install-log"></pre>
-  </div>
   <script src="app.js"></script>
 </body>
 </html>

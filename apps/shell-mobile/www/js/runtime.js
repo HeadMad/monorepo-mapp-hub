@@ -29,11 +29,11 @@ const PERMISSION_MAP = {
   "miniapp.install": "miniapps.install",
   "shell.setTokens": "shell.tokens",
   "host.setLayout": "shell.host",
+  "host.setDock": "shell.host",
 };
 
 const BROWSER_ID = "com.mapphub.browser";
 const CONSOLE_TOGGLE = "shell.console.toggle";
-const CONSOLE_DOCK_HEIGHT = 260;
 const LOG_MAX_CHARS = 8000;
 
 function miniAppUrl(appId, path = "index.html") {
@@ -51,7 +51,8 @@ class MappShellRuntime {
     this.iframe = document.getElementById("app-frame");
     this.currentAppId = null;
     this.hostedAppId = null;
-    this.consoleVisible = false;
+    // Док консоли: по умолчанию свёрнутая полоска внизу экрана.
+    this.consoleDock = { state: "hidden" };
     this.bus = new MessageBus((sub, message) => this.deliverBus(sub, message));
     attachBus(this.bus);
     this.bus.subscribe({ appId: SHELL_ID, iframe: null }, { type: CONSOLE_TOGGLE });
@@ -111,19 +112,81 @@ class MappShellRuntime {
     return deliverToApp(sub.appId, "bus.message", { subId: sub.subId, message });
   }
 
+  // Док консоли. По умолчанию консоль живёт свёрнутой полоской внизу и поджимает основной iframe.
+  // Развёрнутая (половина окна) накрывает его, не меняя высоту: место под полоску зарезервировано.
   async toggleConsole() {
-    if (this.consoleVisible) {
-      this.consoleServices.setLayout("hidden");
-      this.consoleVisible = false;
+    await this.setConsoleDock(this.consoleDock.state === "expanded" ? "collapsed" : "expanded");
+  }
+
+  async setConsoleDock(state, params = {}) {
+    try {
+      await this.consoleServices.targetFrame(CONSOLE_ID);
+    } catch (err) {
+      console.error(`Консоль не запустилась: ${err.message}`);
+      return this.consoleDock;
+    }
+    return this.applyDock({ ...params, state }, this.consoleServices.frames.get(CONSOLE_ID));
+  }
+
+  // Док принадлежит тому хосту, из iframe которого пришёл вызов; иначе — сервисному слою.
+  // Так одно и то же API работает для любого мини-приложения со своим доком.
+  dockHost(iframe) {
+    for (const host of [this.consoleServices, this.services, this.dialogService]) {
+      if (host.owns(iframe)) return host;
+    }
+    return this.services;
+  }
+
+  applyDock(params = {}, iframe = null) {
+    const host = this.dockHost(iframe);
+    const geometry = host.setDock(params);
+    if (host === this.consoleServices) this.consoleDock = geometry;
+    // Сообщаем приложению, чей док изменился: оно перерисовывает свою полоску/панель.
+    const owner = iframe ? host.frameOf(iframe.contentWindow) : null;
+    if (owner && owner.appId) {
+      this.bus.publish(SHELL_ID, { type: "dock.state", data: geometry, to: owner.appId });
+    }
+    return geometry;
+  }
+
+  // Прогресс установки живёт в доке консоли: своих элементов для мини-приложений в основном WebView нет.
+  publishInstall(type, data) {
+    this.bus.publish(SHELL_ID, { type, data, to: CONSOLE_ID });
+  }
+
+  installStart(title) {
+    if (this.consoleDock.state === "hidden") this.setConsoleDock("collapsed").catch(() => {});
+    this.publishInstall("install.start", { title: String(title == null ? "Установка" : title) });
+  }
+
+  installLog(text) {
+    this.publishInstall("install.log", { text: String(text == null ? "" : text) });
+  }
+
+  installProgress(name, percent) {
+    const value = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
+    this.publishInstall("install.progress", { name: String(name == null ? "" : name), percent: value });
+  }
+
+  installFinish(text) {
+    this.publishInstall("install.finish", { text: String(text == null ? "" : text) });
+  }
+
+  async startConsole() {
+    try {
+      await this.consoleServices.targetFrame(CONSOLE_ID);
+    } catch (err) {
+      console.error(`Консоль не запустилась: ${err.message}`);
       return;
     }
-    await this.consoleServices.targetFrame(CONSOLE_ID);
-    this.consoleServices.setLayout("dock", CONSOLE_DOCK_HEIGHT);
-    this.consoleVisible = true;
+    this.applyDock({ state: "collapsed" }, this.consoleServices.frames.get(CONSOLE_ID));
   }
 
   async start() {
     await installPreinstalled();
+    // Консоль поднимаем до установки из каталога: она показывает прогресс и ошибки запуска,
+    // а по умолчанию живёт свёрнутой полоской внизу.
+    await this.startConsole();
     await this.applyMiniAppUpdates();
     this.dialogs = new DialogClient({ bus: this.bus, host: this.dialogService });
     let startId = this.startAppId();
@@ -294,11 +357,13 @@ class MappShellRuntime {
       openModal: (opts) => this.dialogs.open(opts),
       showModal: (opts) => this.dialogs.open(opts).promise,
       toast: (opts) => this.dialogs.toast(opts),
+      // Док приложения, из iframe которого пришёл вызов: collapsed (полоска) / expanded (половина окна).
+      dock: (params) => this.applyDock(params, iframe),
       installUi: {
-        start: (title) => this.dialogs.installStart(title),
-        log: (text) => this.dialogs.installLog(text),
-        progress: (name, percent) => this.dialogs.installProgress(name, percent),
-        finish: (text) => this.dialogs.installFinish(text),
+        start: (title) => this.installStart(title),
+        log: (text) => this.installLog(text),
+        progress: (name, percent) => this.installProgress(name, percent),
+        finish: (text) => this.installFinish(text),
       },
       install: (params) => this.runInstall(params),
       services: this.services,

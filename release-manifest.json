@@ -1,11 +1,11 @@
 {
   "shell": {
     "version": "0.1.0-beta.2",
-    "betaVersion": "0.2.0-beta.15",
+    "betaVersion": "0.2.0-beta.16",
     "stableUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.1.0-beta.2/mapphub-shell-v0.1.0-beta.2.apk",
-    "betaUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.2.0-beta.15/mapphub-shell-v0.2.0-beta.15.apk",
-    "changelog": "Beta 0.2.0-beta.15: mini-apps installed from the catalog now update themselves on shell start. Before this, only the bundled apps (console, dialogs) were refreshed when the APK was replaced; the launcher, market, browser, sample game and theme editor stayed on the copy unpacked at their first install, so the beta.14 theme fix never reached them. That is why the theme changed in the editor, dialogs and console but not in the launcher and the sample app. Existing permissions are kept and no new ones are granted silently."
+    "betaUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.2.0-beta.16/mapphub-shell-v0.2.0-beta.16.apk",
+    "changelog": "Beta 0.2.0-beta.16: console is now a dock at the bottom of the screen. It starts collapsed as a 40 px strip that shrinks the launcher iframe instead of covering it, and expands to half of the window on tap; the launcher keeps the same height in both states because the strip slot is always reserved, so its layout no longer jumps. The dock logic moved into a host API (host.setDock) that any mini-app in a parallel iframe can use for its own dock. The install progress bar and log were removed from the shell webview and the dialogs mini-app; installation progress now lives in the console strip. Docs: added docs/shell-config.md (shell config, release catalog and the preinstalled flag that puts an app inside the APK) and docs/api/host.setDock.md."
   },
-  "version": "0.2.0-beta.15",
-  "versionCode": 20035
+  "version": "0.2.0-beta.16",
+  "versionCode": 20036
 }
