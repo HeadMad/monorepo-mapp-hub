@@ -4,6 +4,12 @@ This file is generated automatically from Conventional Commits: `node scripts/ch
 
 ## Unreleased
 
+### Fixed
+
+- **shell:** console dock rail no longer blocks expansion, MappHub.call result fix (0.2.0-beta.18) (41cd695)
+
+## v0.2.0-beta.17 — 2026-11-29
+
 ### Added
 
 - **console:** report mini-app auto-update progress in the console dock (0.2.0-beta.17) (222ab3a)
