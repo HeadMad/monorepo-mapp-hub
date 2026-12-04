@@ -4,6 +4,16 @@ This file is generated automatically from Conventional Commits: `node scripts/ch
 
 ## Unreleased
 
+### Added
+
+- **console:** one-row icon panel, close hides dock, tap outside collapses (0.2.0-beta.19) (3c7d6bd)
+
+### Refactoring
+
+- **console:** simplify UI to single-row panel with icons, collapse on outside click (2ed898b)
+
+## v0.2.0-beta.18 — 2026-11-29
+
 ### Fixed
 
 - **shell:** console dock rail no longer blocks expansion, MappHub.call result fix (0.2.0-beta.18) (41cd695)
