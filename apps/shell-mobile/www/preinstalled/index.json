@@ -3,7 +3,7 @@
     {
       "id": "com.mapphub.console",
       "name": "Консоль",
-      "version": "0.1.0-beta.6",
+      "version": "0.1.0-beta.7",
       "permissions": [
         "shell.host"
       ],
@@ -11,8 +11,8 @@
       "service": true,
       "preinstalled": true,
       "archive": "console.zip",
-      "size": 5143,
-      "sha256": "2e01dbffeb85e4ceda719e3ce51abcd72b92143f9256a0dcb11164a4ab222772"
+      "size": 6049,
+      "sha256": "aac497c10335e0f3874b62997ff3b5b4de267e5e3b3e1613de91633d78125374"
     },
     {
       "id": "com.mapphub.dialogs",

@@ -1,11 +1,11 @@
 {
   "shell": {
     "version": "0.1.0-beta.2",
-    "betaVersion": "0.2.0-beta.18",
+    "betaVersion": "0.2.0-beta.19",
     "stableUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.1.0-beta.2/mapphub-shell-v0.1.0-beta.2.apk",
-    "betaUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.2.0-beta.18/mapphub-shell-v0.2.0-beta.18.apk",
-    "changelog": "Beta 0.2.0-beta.18: the console strip could no longer expand. The base #console-host iframe rule carried height: 100% with a higher CSS specificity than .svc-dock-expanded > iframe, so the dock height stayed at the 40px rail even when setDock switched the host to the expanded state. The base rule no longer sets the height; the dock rules (.svc-dock rail, .svc-dock-expanded panel) are the only source of iframe height. The console mini-app's host.setDock handler now reads the direct MappHub.call result instead of a { ok, result } envelope, so errors surface in the strip and success applies the new state immediately. Regression tests in tests/miniapps/console-dock.test.mjs and tests/dock/dock.test.mjs."
+    "betaUrl": "https://github.com/HeadMad/monorepo-mapp-hub/releases/download/v0.2.0-beta.19/mapphub-shell-v0.2.0-beta.19.apk",
+    "changelog": "Beta 0.2.0-beta.19: the console dock got a simpler, one-row panel and the collapsed rail no longer looks like it floats over the app. Copy, clear and close are now icon buttons instead of text buttons; close exits the console mini-app instead of collapsing it. The collapse arrow is gone from the rail: the console opens by tapping the rail and closes by tapping outside the panel. The dock lost its drop shadow and keeps only a hairline top border, so the collapsed rail reads as part of the layout that takes its 40px from the main frame, while the expanded panel still slides over the mini-app. Base #console-host iframe rule no longer sets border, which previously overrode the dock border by specificity."
   },
-  "version": "0.2.0-beta.18",
-  "versionCode": 20038
+  "version": "0.2.0-beta.19",
+  "versionCode": 20039
 }

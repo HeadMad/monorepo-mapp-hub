@@ -23,8 +23,7 @@ function makeEnv(callImpl) {
   const calls = [];
   const env = {
     dockState: "collapsed",
-    railGrip: { textContent: "" },
-    railEl: { setAttribute() {} },
+    railEl: { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } },
     listEl: { scrollTop: 0, scrollHeight: 0 },
     railStatus: { textContent: "" },
     document: { body: { dataset: { dock: "collapsed" } } },
@@ -47,7 +46,7 @@ test("успешный host.setDock применяет состояние и н�
   assert.equal(env.MappHub.calls[0].method, "host.setDock");
   assert.equal(JSON.stringify(env.MappHub.calls[0].params), JSON.stringify({ state: "expanded" }));
   assert.equal(env.document.body.dataset.dock, "expanded");
-  assert.equal(env.railGrip.textContent, "▼");
+  assert.equal(env.railEl.attrs["aria-expanded"], "true");
   assert.equal(env.railStatus.textContent, "");
 });
 
@@ -56,7 +55,7 @@ test("сворачивание возвращает data-dock в collapsed", asy
   await env.__setDock("expanded");
   await env.__setDock("collapsed");
   assert.equal(env.document.body.dataset.dock, "collapsed");
-  assert.equal(env.railGrip.textContent, "▲");
+  assert.equal(env.railEl.attrs["aria-expanded"], "false");
 });
 
 test("ошибка host.setDock показывается в полоске и не меняет состояние", async () => {
@@ -66,4 +65,33 @@ test("ошибка host.setDock показывается в полоске и н
   await env.__setDock("expanded");
   assert.equal(env.railStatus.textContent, "Док недоступен для этого приложения");
   assert.equal(env.document.body.dataset.dock, "collapsed");
+});
+
+// Панель консоли: одна строка с иконками, тап по полоске разворачивает,
+// «Закрыть» убирает док с экрана, тап вне панели сворачивает.
+test("в полоске нет стрелки, а на панели три иконки без текстовых кнопок", () => {
+  assert.doesNotMatch(html, /rail-grip/);
+  assert.match(html, /<button id="copy" class="icon-btn"/);
+  assert.match(html, /<button id="clear" class="icon-btn"/);
+  assert.match(html, /<button id="close" class="icon-btn"/);
+  assert.doesNotMatch(html, />Копировать</);
+  assert.doesNotMatch(html, />Свернуть</);
+  assert.match(html, /id="copy"[\s\S]*?<svg /);
+});
+
+test("тап по полоске переключает док, «Закрыть» убирает его с экрана", () => {
+  assert.match(script, /railEl\.onclick = \(\) => toggleDock\(\)/);
+  assert.match(script, /closeBtn\.onclick = \(\) => setDock\("hidden"\)/);
+});
+
+test("тап вне панели сворачивает развёрнутую консоль", () => {
+  assert.match(script, /document\.addEventListener\("click"/);
+  assert.match(script, /setDock\("collapsed"\)/);
+});
+
+test("у свёрнутой полоски нет тени, а у дока есть волосяная рамка сверху", () => {
+  const css = readFileSync(join(import.meta.dirname, "../../apps/shell-mobile/www/css/shell-ui.css"), "utf8");
+  assert.doesNotMatch(css, /box-shadow/);
+  assert.match(css, /\.svc-dock > iframe \{[\s\S]*?border-top: 1px solid/);
+  assert.match(css, /#console-scrim \{[\s\S]*?z-index: 7400/);
 });

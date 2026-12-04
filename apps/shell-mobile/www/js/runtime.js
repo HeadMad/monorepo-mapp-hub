@@ -140,13 +140,38 @@ class MappShellRuntime {
   applyDock(params = {}, iframe = null) {
     const host = this.dockHost(iframe);
     const geometry = host.setDock(params);
-    if (host === this.consoleServices) this.consoleDock = geometry;
+    if (host === this.consoleServices) {
+      this.consoleDock = geometry;
+      this.syncConsoleScrim(geometry);
+    }
     // Сообщаем приложению, чей док изменился: оно перерисовывает свою полоску/панель.
     const owner = iframe ? host.frameOf(iframe.contentWindow) : null;
     if (owner && owner.appId) {
       this.bus.publish(SHELL_ID, { type: "dock.state", data: geometry, to: owner.appId });
     }
     return geometry;
+  }
+
+  // Клик вне развёрнутой панели консоли. Клики внутри iframe приложения до
+  // документа оболочки не доходят, поэтому на время разворота над приложением
+  // лежит прозрачный слой: тап по нему сворачивает консоль обратно в полоску.
+  syncConsoleScrim(geometry) {
+    const existing = document.getElementById("console-scrim");
+    if (geometry.state !== "expanded") {
+      if (existing) existing.remove();
+      return;
+    }
+    let scrim = existing;
+    if (!scrim) {
+      scrim = document.createElement("div");
+      scrim.id = "console-scrim";
+      scrim.addEventListener("click", () => {
+        this.setConsoleDock("collapsed").catch((err) => console.error(err.message));
+      });
+      document.body.append(scrim);
+    }
+    // Слой лежит только над приложением: до верхней кромки развёрнутой панели.
+    scrim.style.bottom = `${geometry.panel}px`;
   }
 
   // Прогресс установки живёт в доке консоли: своих элементов для мини-приложений в основном WebView нет.

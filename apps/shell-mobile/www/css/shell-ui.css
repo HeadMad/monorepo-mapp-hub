@@ -8,7 +8,7 @@
    В базовом правиле НЕ должно быть height: в специфичности #console-host iframe
    (id + элементы) сильнее .svc-dock-expanded > iframe, и тогда полоска никогда
    не раскрывалась в панель: iframe оставался на высоте хоста (--dock-rail). */
-#console-host iframe { display: block; width: 100%; border: none; }
+#console-host iframe { display: block; width: 100%; }
 
 /* Док: полоска снизу. Высота хоста задаётся инлайном и ВСЕГДА равна высоте полоски
    (--dock-rail), поэтому основной iframe не меняет высоту при разворачивании.
@@ -22,11 +22,24 @@
   width: 100%;
   height: var(--dock-rail, 40px);
   border: none;
+  border-top: 1px solid var(--app-border, rgba(0, 0, 0, 0.12));
   display: block;
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.35);
   transition: height 0.16s ease;
 }
 .svc-dock-expanded > iframe { height: var(--dock-panel, 50vh); }
+
+/* Прозрачный слой на время развёрнутой консоли: ловит тап вне панели и
+   сворачивает док. Лежит над приложением, но под доком (7500). */
+#console-scrim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 7400;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
 
 #dialog-host.svc-hidden { display: none; }
 #dialog-host.svc-toast { position: fixed; inset: 0; z-index: 9990; pointer-events: none; }
